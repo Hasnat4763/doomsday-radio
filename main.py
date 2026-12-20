@@ -13,7 +13,7 @@ from decoding_methods.am_decoding import audio_stream_am
 from decoding_methods.fm_decoding import audio_stream_fm
 
 
-from sdr import sdriq, ip_port, set_frequency, set_gain
+from sdr import sdriq, ip_port, connect_local, set_frequency, set_gain
 from audio_config import AUDIO_SAMPLE_RATE
 
 class MainWindow(QMainWindow):
@@ -61,6 +61,7 @@ class MainWindow(QMainWindow):
         self.ui.inputfreq.returnPressed.connect(self.input_freq)
         self.ui.ip.returnPressed.connect(self.change_ip_port)
         self.ui.port.returnPressed.connect(self.change_ip_port)
+        self.ui.local_sdr.toggled.connect(self._toggle_local)
 
         self.ui.AM.clicked.connect(self.radiodecodemode)
         self.ui.FM.clicked.connect(self.radiodecodemode)
@@ -76,40 +77,61 @@ class MainWindow(QMainWindow):
         self.connection_failed.connect(self._on_connection_failed)
 
 
+    def _toggle_local(self, checked):
+        # Local (USB) mode needs no IP/port; ticking the box connects
+        # immediately (the disabled IP/port fields can't take Enter).
+        self._update_connection_fields()
+        if checked:
+            self.change_ip_port()
+
+    def _update_connection_fields(self):
+        editing = not self._connecting
+        remote_editing = editing and not self.ui.local_sdr.isChecked()
+        self.ui.local_sdr.setEnabled(editing)
+        self.ui.ip.setEnabled(remote_editing)
+        self.ui.port.setEnabled(remote_editing)
+
     def change_ip_port(self):
         if self._connecting:
             return
-        ip = self.ui.ip.text().strip()
-        port_text = self.ui.port.text().strip()
-        if not ip:
-            QMessageBox.warning(self, "Missing IP address",
-                                "Enter the IP address of the SDR TCP server.")
-            return
-        try:
-            port = int(port_text)
-        except ValueError:
-            port = None
-        if port is None or not 1 <= port <= 65535:
-            QMessageBox.warning(self, "Invalid port",
-                                "Enter a port number between 1 and 65535.")
-            return
+        use_local = self.ui.local_sdr.isChecked()
+        ip = port = ""
+        if not use_local:
+            ip = self.ui.ip.text().strip()
+            port_text = self.ui.port.text().strip()
+            if not ip:
+                QMessageBox.warning(self, "Missing IP address",
+                                    "Enter the IP address of the SDR TCP server, "
+                                    "or tick Local SDR (USB) for a plugged-in dongle.")
+                return
+            try:
+                port_num = int(port_text)
+            except ValueError:
+                port_num = None
+            if port_num is None or not 1 <= port_num <= 65535:
+                QMessageBox.warning(self, "Invalid port",
+                                    "Enter a port number between 1 and 65535.")
+                return
+            port = str(port_num)
 
         # Connect on a worker thread: opening the device can block
         # for seconds on an unreachable server.
         self._connecting = True
-        self.ui.ip.setEnabled(False)
-        self.ui.port.setEnabled(False)
+        self._update_connection_fields()
         self._connect_thread = threading.Thread(
-            target=self._connect_worker, args=(ip, str(port)),
+            target=self._connect_worker, args=(use_local, ip, port),
             name="sdr-connect", daemon=True)
         self._connect_thread.start()
 
-    def _connect_worker(self, ip, port):
+    def _connect_worker(self, use_local, ip, port):
         try:
-            # Stop the demodulator before ip_port() replaces the
-            # device it is reading from.
+            # Stop the demodulator before opening the new device
+            # replaces the one it is reading from.
             self._stop_demod()
-            ip_port(ip, port, self.current_value, self.gain_db)
+            if use_local:
+                connect_local(self.current_value, self.gain_db)
+            else:
+                ip_port(ip, port, self.current_value, self.gain_db)
         except Exception as exc:
             self.connection_failed.emit(str(exc))
             return
@@ -118,17 +140,15 @@ class MainWindow(QMainWindow):
     def _on_connection_succeeded(self):
         self._connecting = False
         self.ip_defined = True
-        self.ui.ip.setEnabled(True)
-        self.ui.port.setEnabled(True)
+        self._update_connection_fields()
         self.start_audio_stream()
 
     def _on_connection_failed(self, message):
         self._connecting = False
         self.ip_defined = False
-        self.ui.ip.setEnabled(True)
-        self.ui.port.setEnabled(True)
+        self._update_connection_fields()
         QMessageBox.warning(self, "Connection failed",
-                            f"Could not connect to the SDR server.\n\n{message}")
+                            f"Could not connect to the SDR.\n\n{message}")
 
     def change_volume(self, value):
         self.volume = value / 100.0

@@ -15,7 +15,7 @@ from PySide6.QtGui import (QBrush, QColor, QConicalGradient, QCursor,
     QFont, QFontDatabase, QGradient, QIcon,
     QImage, QKeySequence, QLinearGradient, QPainter,
     QPalette, QPixmap, QRadialGradient, QTransform)
-from PySide6.QtWidgets import (QApplication, QDialog, QLCDNumber, QLabel,
+from PySide6.QtWidgets import (QApplication, QCheckBox, QDialog, QLCDNumber, QLabel,
     QLineEdit, QPushButton, QSizePolicy, QSlider,
     QWidget)
 
@@ -79,19 +79,22 @@ class Ui_Dialog(object):
         self.port = QLineEdit(Dialog)
         self.port.setObjectName(u"port")
         self.port.setGeometry(QRect(170, 280, 231, 41))
+        self.local_sdr = QCheckBox(Dialog)
+        self.local_sdr.setObjectName(u"local_sdr")
+        self.local_sdr.setGeometry(QRect(170, 335, 231, 31))
         self.label_gain = QLabel(Dialog)
         self.label_gain.setObjectName(u"label_gain")
-        self.label_gain.setGeometry(QRect(170, 340, 100, 31))
+        self.label_gain.setGeometry(QRect(170, 375, 100, 31))
         self.gainbar = QSlider(Dialog)
         self.gainbar.setObjectName(u"gainbar")
-        self.gainbar.setGeometry(QRect(170, 375, 231, 41))
+        self.gainbar.setGeometry(QRect(170, 410, 231, 41))
         self.gainbar.setMinimum(0)
         self.gainbar.setMaximum(400)
         self.gainbar.setValue(320)
         self.gainbar.setOrientation(Qt.Horizontal)
         self.gainvalue = QLabel(Dialog)
         self.gainvalue.setObjectName(u"gainvalue")
-        self.gainvalue.setGeometry(QRect(170, 425, 231, 31))
+        self.gainvalue.setGeometry(QRect(170, 460, 231, 31))
 
         self.retranslateUi(Dialog)
 
@@ -118,6 +121,7 @@ class Ui_Dialog(object):
         self.label_4.setText(QCoreApplication.translate("Dialog", u"Port", None))
         self.ip.setPlaceholderText(QCoreApplication.translate("Dialog", u"Server IP address", None))
         self.port.setPlaceholderText(QCoreApplication.translate("Dialog", u"1234", None))
+        self.local_sdr.setText(QCoreApplication.translate("Dialog", u"Local SDR (USB)", None))
         self.label_gain.setText(QCoreApplication.translate("Dialog", u"Gain", None))
         self.gainvalue.setText(QCoreApplication.translate("Dialog", u"32.0 dB", None))
     # retranslateUi

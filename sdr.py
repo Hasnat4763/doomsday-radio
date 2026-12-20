@@ -56,16 +56,15 @@ def set_gain(gain_db):
     except Exception:
         pass
 
-def ip_port(x, y, frequency_khz=100400, gain_db=None):
-    global server_ip, server_port, ip_defined, sdr, rxStream
-    server_ip = x
-    server_port = y
+def _open_device(device_arg, frequency_khz, gain_db=None):
+    """Open a SoapySDR device by its device-argument string and start streaming."""
+    global ip_defined, sdr, rxStream
 
     # Re-connecting: release the previous stream/device first.
     _close_stream()
     ip_defined = False
 
-    sdr = SoapySDR.Device(f"rtltcp={server_ip}:{server_port}")
+    sdr = SoapySDR.Device(device_arg)
     sdr.setSampleRate(SoapySDR.SOAPY_SDR_RX, 0, sample_rate)
 
 
@@ -81,6 +80,17 @@ def ip_port(x, y, frequency_khz=100400, gain_db=None):
     sdr.activateStream(rxStream)
     ip_defined = True
     # No settle sleep needed: readStream blocks until data arrives.
+
+def ip_port(x, y, frequency_khz=100400, gain_db=None):
+    """Connect to a remote RTL-SDR via a SoapyRTLTCP (rtl_tcp) server."""
+    global server_ip, server_port
+    server_ip = x
+    server_port = y
+    _open_device(f"rtltcp={server_ip}:{server_port}", frequency_khz, gain_db)
+
+def connect_local(frequency_khz=100400, gain_db=None):
+    """Connect to a locally attached RTL-SDR over USB (no TCP server)."""
+    _open_device("driver=rtlsdr", frequency_khz, gain_db)
 
 def sdriq(frequency_khz, stop_event=None):
     """Yield 4096-sample IQ blocks at effective_rate.

@@ -8,8 +8,10 @@ plays the audio locally.
 # Requirements
 
 - Python 3
-- An RTL-SDR dongle running a SoapyRTLTCP server on any device
-  reachable over your local network (best performance when nearby):
+- An RTL-SDR dongle, either plugged directly into this machine
+  (USB, tick "Local SDR (USB)" in the app) or running a
+  SoapyRTLTCP server on any device reachable over your local
+  network (best performance when nearby):
 
   https://github.com/pothosware/SoapySDR
   ("This has all the thing you need todo for SoapySDR")
@@ -26,12 +28,13 @@ plays the audio locally.
 
 # Run
 
-1. Start the SDR TCP server (default port 1234).
+1. For remote use, start the SDR TCP server (default port 1234).
 2. Clone/download this repo into one folder (KEEP THE STRUCTURE
    SAME AS REPO) and launch `main.py`.
-3. Enter the server IP and port and press Enter in either field.
-   The app connects in the background and shows a dialog if it
-   cannot reach the server.
+3. Either tick "Local SDR (USB)" to use a directly attached
+   dongle, or enter the server IP and port and press Enter in
+   either field. The app connects in the background and shows a
+   dialog if it cannot reach the device.
 4. Audio starts at 100400 kHz. Click AM/FM any time to switch
    demodulation mode, use Freq+/Freq- or type a frequency in kHz
    and press Enter to retune live, and use the Gain slider if the
