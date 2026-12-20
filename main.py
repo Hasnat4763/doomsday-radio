@@ -14,6 +14,7 @@ from decoding_methods.fm_decoding import audio_stream_fm
 
 
 from sdr import sdriq, ip_port
+from audio_config import AUDIO_SAMPLE_RATE
 
 class MainWindow(QMainWindow):
     def __init__(self):
@@ -143,7 +144,7 @@ class MainWindow(QMainWindow):
     
     def sounddevice_stream_af(self):
         with sd.OutputStream(
-            samplerate=20000,
+            samplerate=AUDIO_SAMPLE_RATE,
             channels=1,
             dtype='float32',
             blocksize=2048,

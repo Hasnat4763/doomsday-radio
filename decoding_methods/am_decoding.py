@@ -3,13 +3,14 @@ import numpy as np
 
 from scipy.signal import resample_poly, butter, sosfilt
 
+from audio_config import AUDIO_SAMPLE_RATE
 
 sample_rate = 2.4e6
 decimation_factor = 10
 intermediate_rate = int(sample_rate / decimation_factor)
 
 
-target_rate = 44100  
+target_rate = AUDIO_SAMPLE_RATE
 
 
 def am_demodulate(iq):

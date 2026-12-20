@@ -1,11 +1,15 @@
 import numpy as np
 from scipy.signal import lfilter
 
+from audio_config import AUDIO_SAMPLE_RATE
+
+# Intermediate IQ rate is 240 kHz (2.4 MHz / 10 in sdr.py);
+# decimating by 5 yields the shared 48 kHz audio rate.
 decimation = 5
-audio_rate = 20000
+audio_rate = AUDIO_SAMPLE_RATE
 
 class FMDemodulator:
-    def __init__(self, decimation=5, audio_rate=20000, dc_alpha=0.999):
+    def __init__(self, decimation=5, audio_rate=AUDIO_SAMPLE_RATE, dc_alpha=0.999):
         self.decimation = decimation
         self.audio_rate = audio_rate
         self.dc_alpha = dc_alpha
