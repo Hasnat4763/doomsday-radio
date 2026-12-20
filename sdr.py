@@ -1,8 +1,10 @@
+import time
+
 import numpy as np
 import SoapySDR
-from SoapySDR import *
-import time
-from collections import deque
+from scipy.signal import butter, sosfilt, sosfilt_zi
+
+from audio_config import IQ_DECIMATION, IQ_SAMPLE_RATE, SOURCE_SAMPLE_RATE
 
 server_ip = "100.74.124.41"
 server_port = "1234"
@@ -11,15 +13,19 @@ sdr = None
 rxStream = None
 
 
-
-
-
-sample_rate = 2.4e6
-decimation_factor = 10
+sample_rate = SOURCE_SAMPLE_RATE
+decimation_factor = IQ_DECIMATION
 effective_rate = sample_rate // decimation_factor
+assert effective_rate == IQ_SAMPLE_RATE
 
 buffer_size = 32768
 output_size = 4096
+
+# Anti-alias low-pass applied at the device rate before decimating
+# by slicing: without it, everything above the 120 kHz post-
+# decimation Nyquist frequency folds back into the IQ band.
+_aa_sos = butter(10, 100_000, btype='low', fs=sample_rate, output='sos')
+
 def _close_stream():
     global sdr, rxStream
     if sdr is not None and rxStream is not None:
@@ -38,18 +44,29 @@ def set_frequency(frequency_khz):
     """
     if sdr is None:
         return
-    sdr.setFrequency(SOAPY_SDR_RX, 0, frequency_khz * 1e3)
+    sdr.setFrequency(SoapySDR.SOAPY_SDR_RX, 0, frequency_khz * 1e3)
 
-def ip_port(x, y, frequency_khz=100400):
+def set_gain(gain_db):
+    """Set manual tuner gain in dB. No-op if not connected or unsupported."""
+    if sdr is None:
+        return
+    try:
+        sdr.setGainMode(SoapySDR.SOAPY_SDR_RX, 0, False)
+        sdr.setGain(SoapySDR.SOAPY_SDR_RX, 0, float(gain_db))
+    except Exception:
+        pass
+
+def ip_port(x, y, frequency_khz=100400, gain_db=None):
     global server_ip, server_port, ip_defined, sdr, rxStream
     server_ip = x
     server_port = y
 
     # Re-connecting: release the previous stream/device first.
     _close_stream()
+    ip_defined = False
 
     sdr = SoapySDR.Device(f"rtltcp={server_ip}:{server_port}")
-    sdr.setSampleRate(SOAPY_SDR_RX, 0, sample_rate)
+    sdr.setSampleRate(SoapySDR.SOAPY_SDR_RX, 0, sample_rate)
 
 
     try:
@@ -58,10 +75,12 @@ def ip_port(x, y, frequency_khz=100400):
         pass
 
     set_frequency(frequency_khz)
-    rxStream = sdr.setupStream(SOAPY_SDR_RX, SOAPY_SDR_CF32)
+    if gain_db is not None:
+        set_gain(gain_db)
+    rxStream = sdr.setupStream(SoapySDR.SOAPY_SDR_RX, SoapySDR.SOAPY_SDR_CF32)
     sdr.activateStream(rxStream)
     ip_defined = True
-    time.sleep(1.0)
+    # No settle sleep needed: readStream blocks until data arrives.
 
 def sdriq(frequency_khz, stop_event=None):
     """Yield 4096-sample IQ blocks at effective_rate.
@@ -74,35 +93,27 @@ def sdriq(frequency_khz, stop_event=None):
 
     set_frequency(frequency_khz)
     buff = np.zeros(buffer_size, dtype=np.complex64)
-    iq_buffer = deque()
-    buffer_samples = 0
-    
+    iq_buffer = np.empty(0, dtype=np.complex64)
+    # Stateful anti-alias filter, carried across reads.
+    aa_zi = sosfilt_zi(_aa_sos) * 0j
 
-    sample_count = 0
-    
     while stop_event is None or not stop_event.is_set():
 
         # 0.5s timeout keeps shutdown responsive (was 2s).
         sr = sdr.readStream(rxStream, [buff], len(buff), timeoutUs=500000)
 
         if sr.ret > 0:
+            filtered, aa_zi = sosfilt(_aa_sos, buff[:sr.ret], zi=aa_zi)
+            iq = filtered[::decimation_factor].astype(np.complex64, copy=False)
 
-            iq = buff[:sr.ret:decimation_factor]
-            
+            iq_buffer = np.concatenate((iq_buffer, iq))
 
-            iq_buffer.extend(iq)
-            buffer_samples += len(iq)
-            sample_count += len(iq)
-            
+            while len(iq_buffer) >= output_size:
+                yield iq_buffer[:output_size].copy()
+                iq_buffer = iq_buffer[output_size:]
 
-            while buffer_samples >= output_size:
-
-                output_samples = np.array([iq_buffer.popleft() for _ in range(output_size)])
-                buffer_samples -= output_size
-                yield output_samples
-                
-        elif sr.ret == SOAPY_SDR_TIMEOUT:
+        elif sr.ret == SoapySDR.SOAPY_SDR_TIMEOUT:
             continue
         else:
             print(f"SDR readStream error: {sr.ret}")
-            time.sleep(0.01)
+            time.sleep(0.1)

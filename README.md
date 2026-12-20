@@ -1,32 +1,43 @@
 # doomsday-radio
 Radio APP
 
-# How to download
+A desktop SDR receiver: it streams IQ from a remote RTL-SDR dongle
+over the network (SoapyRTLTCP server), demodulates AM or FM, and
+plays the audio locally.
 
-1st install Python, Numpy, Scipy, PySide6, collections, SoapySDR and SoapyRTL TCP on your device
+# Requirements
 
-https://github.com/pothosware/SoapySDR
+- Python 3
+- An RTL-SDR dongle running a SoapyRTLTCP server on any device
+  reachable over your local network (best performance when nearby):
 
-This has all the thing you need todo for SoapySDR
+  https://github.com/pothosware/SoapySDR
+  ("This has all the thing you need todo for SoapySDR")
 
-https://github.com/pothosware/SoapyRTLTCP
+  https://github.com/pothosware/SoapyRTLTCP
+  (Build the RTLTCP from source)
 
-Build the RTLTCP from source
+- SoapySDR's Python bindings must be importable by your Python
+  (system package; not pip-installable — see your distro /
+  Pothosware instructions), plus a PortAudio library for playback.
+- Python packages: `pip install -r requirements.txt`
+  (or e.g. `pip install PySide6 --break-system-packages` and
+  `sudo apt install python3-scipy python3-numpy` on Debian/Ubuntu)
 
-run pip install PySide6 --break-system-packages
+# Run
 
-run sudo apt install python3-scipy python3-numpy
+1. Start the SDR TCP server (default port 1234).
+2. Clone/download this repo into one folder (KEEP THE STRUCTURE
+   SAME AS REPO) and launch `main.py`.
+3. Enter the server IP and port and press Enter in either field.
+   The app connects in the background and shows a dialog if it
+   cannot reach the server.
+4. Audio starts at 100400 kHz. Click AM/FM any time to switch
+   demodulation mode, use Freq+/Freq- or type a frequency in kHz
+   and press Enter to retune live, and use the Gain slider if the
+   tuned station is too weak or overloaded and Volume for loudness.
 
-Then start a SDR TCP server, you can start this server in any supported device in your local network for best performance
+# Tests
 
-Then download all the files and put them in one folder(KEEP THE STRUCTURE SAME AS REPO)
-
-Then launch the main.py
-
-Input your IP and port(Default port is 1234) and click on AM or FM only after inputting ip and port.
-
-This should start the audio stream tuned on 100400 kHz
-Sometime it glitches and doesnt show Frequency
-To change frequency use the buttons or the text input for more control
-
-
+`python3 -m unittest discover -s tests -v` — synthetic-signal
+decoder tests, no SDR hardware required.

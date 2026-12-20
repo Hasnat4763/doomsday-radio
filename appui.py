@@ -23,7 +23,6 @@ class Ui_Dialog(object):
     def setupUi(self, Dialog):
         if not Dialog.objectName():
             Dialog.setObjectName(u"Dialog")
-        Dialog.setWindowModality(Qt.ApplicationModal)
         Dialog.resize(1032, 730)
         self.freq_reduce = QPushButton(Dialog)
         self.freq_reduce.setObjectName(u"freq_reduce")
@@ -48,7 +47,7 @@ class Ui_Dialog(object):
         self.FM.setGeometry(QRect(780, 430, 71, 24))
         self.label = QLabel(Dialog)
         self.label.setObjectName(u"label")
-        self.label.setGeometry(QRect(140, -50, 771, 191))
+        self.label.setGeometry(QRect(140, 0, 771, 191))
         self.label_2 = QLabel(Dialog)
         self.label_2.setObjectName(u"label_2")
         self.label_2.setGeometry(QRect(570, 140, 251, 31))
@@ -80,6 +79,19 @@ class Ui_Dialog(object):
         self.port = QLineEdit(Dialog)
         self.port.setObjectName(u"port")
         self.port.setGeometry(QRect(170, 280, 231, 41))
+        self.label_gain = QLabel(Dialog)
+        self.label_gain.setObjectName(u"label_gain")
+        self.label_gain.setGeometry(QRect(170, 340, 100, 31))
+        self.gainbar = QSlider(Dialog)
+        self.gainbar.setObjectName(u"gainbar")
+        self.gainbar.setGeometry(QRect(170, 375, 231, 41))
+        self.gainbar.setMinimum(0)
+        self.gainbar.setMaximum(400)
+        self.gainbar.setValue(320)
+        self.gainbar.setOrientation(Qt.Horizontal)
+        self.gainvalue = QLabel(Dialog)
+        self.gainvalue.setObjectName(u"gainvalue")
+        self.gainvalue.setGeometry(QRect(170, 425, 231, 31))
 
         self.retranslateUi(Dialog)
 
@@ -90,7 +102,7 @@ class Ui_Dialog(object):
         Dialog.setWindowTitle(QCoreApplication.translate("Dialog", u"Dialog", None))
         self.freq_reduce.setText(QCoreApplication.translate("Dialog", u"Freq-", None))
         self.freq_increase.setText(QCoreApplication.translate("Dialog", u"Freq+", None))
-        self.inputfreq.setText(QCoreApplication.translate("Dialog", u"Input Frequency", None))
+        self.inputfreq.setPlaceholderText(QCoreApplication.translate("Dialog", u"Frequency in kHz", None))
 #if QT_CONFIG(tooltip)
         self.freq_display.setToolTip(QCoreApplication.translate("Dialog", u"<html><head/><body><p align=\"right\"><br/></p></body></html>", None))
 #endif // QT_CONFIG(tooltip)
@@ -104,7 +116,9 @@ class Ui_Dialog(object):
         self.decodemode.setText("")
         self.label_3.setText(QCoreApplication.translate("Dialog", u"IP", None))
         self.label_4.setText(QCoreApplication.translate("Dialog", u"Port", None))
-        self.ip.setText(QCoreApplication.translate("Dialog", u"IP", None))
-        self.port.setText(QCoreApplication.translate("Dialog", u"1234", None))
+        self.ip.setPlaceholderText(QCoreApplication.translate("Dialog", u"Server IP address", None))
+        self.port.setPlaceholderText(QCoreApplication.translate("Dialog", u"1234", None))
+        self.label_gain.setText(QCoreApplication.translate("Dialog", u"Gain", None))
+        self.gainvalue.setText(QCoreApplication.translate("Dialog", u"32.0 dB", None))
     # retranslateUi
 

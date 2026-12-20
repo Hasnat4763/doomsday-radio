@@ -1,4 +1,5 @@
-from PySide6.QtWidgets import QMainWindow, QApplication
+from PySide6.QtWidgets import QMainWindow, QApplication, QMessageBox
+from PySide6.QtCore import Signal
 from appui import Ui_Dialog as Ui_MainWindow
 import sys
 import sounddevice as sd
@@ -12,10 +13,14 @@ from decoding_methods.am_decoding import audio_stream_am
 from decoding_methods.fm_decoding import audio_stream_fm
 
 
-from sdr import sdriq, ip_port, set_frequency
+from sdr import sdriq, ip_port, set_frequency, set_gain
 from audio_config import AUDIO_SAMPLE_RATE
 
 class MainWindow(QMainWindow):
+    # Emitted by the connection worker thread; slots run on the GUI thread.
+    connection_succeeded = Signal()
+    connection_failed = Signal(str)
+
     def __init__(self):
         super().__init__()
         self.ui = Ui_MainWindow()
@@ -27,6 +32,8 @@ class MainWindow(QMainWindow):
         self.iq_consumer_thread = None
         self.buffer_thread = None
         self.audio_thread = None
+        self._connect_thread = None
+        self._connecting = False
 
         # Set to shut the whole pipeline down (window close).
         self.stop_event = threading.Event()
@@ -34,6 +41,7 @@ class MainWindow(QMainWindow):
         self.demod_stop_event = threading.Event()
 
         self.volume = 1
+        self.gain_db = 32.0
         self.audio_buffer = deque()
         self.buffered_samples = 0
         self._audio_lock = threading.Lock()
@@ -61,19 +69,75 @@ class MainWindow(QMainWindow):
         self.ui.volumebar.setMaximum(100)
         self.ui.volumebar.setValue(100)
         self.ui.volumebar.valueChanged.connect(self.change_volume)
+        self.ui.gainbar.valueChanged.connect(self.change_gain)
+        self.change_gain(self.ui.gainbar.value())
+
+        self.connection_succeeded.connect(self._on_connection_succeeded)
+        self.connection_failed.connect(self._on_connection_failed)
 
 
     def change_ip_port(self):
-        ip = self.ui.ip.text()
-        port = self.ui.port.text()
-        # Stop the demodulator before ip_port() replaces the device
-        # it is reading from.
-        self._stop_demod()
-        ip_port(ip, port, self.current_value)
+        if self._connecting:
+            return
+        ip = self.ui.ip.text().strip()
+        port_text = self.ui.port.text().strip()
+        if not ip:
+            QMessageBox.warning(self, "Missing IP address",
+                                "Enter the IP address of the SDR TCP server.")
+            return
+        try:
+            port = int(port_text)
+        except ValueError:
+            port = None
+        if port is None or not 1 <= port <= 65535:
+            QMessageBox.warning(self, "Invalid port",
+                                "Enter a port number between 1 and 65535.")
+            return
+
+        # Connect on a worker thread: opening the device can block
+        # for seconds on an unreachable server.
+        self._connecting = True
+        self.ui.ip.setEnabled(False)
+        self.ui.port.setEnabled(False)
+        self._connect_thread = threading.Thread(
+            target=self._connect_worker, args=(ip, str(port)),
+            name="sdr-connect", daemon=True)
+        self._connect_thread.start()
+
+    def _connect_worker(self, ip, port):
+        try:
+            # Stop the demodulator before ip_port() replaces the
+            # device it is reading from.
+            self._stop_demod()
+            ip_port(ip, port, self.current_value, self.gain_db)
+        except Exception as exc:
+            self.connection_failed.emit(str(exc))
+            return
+        self.connection_succeeded.emit()
+
+    def _on_connection_succeeded(self):
+        self._connecting = False
         self.ip_defined = True
+        self.ui.ip.setEnabled(True)
+        self.ui.port.setEnabled(True)
         self.start_audio_stream()
+
+    def _on_connection_failed(self, message):
+        self._connecting = False
+        self.ip_defined = False
+        self.ui.ip.setEnabled(True)
+        self.ui.port.setEnabled(True)
+        QMessageBox.warning(self, "Connection failed",
+                            f"Could not connect to the SDR server.\n\n{message}")
+
     def change_volume(self, value):
         self.volume = value / 100.0
+
+    def change_gain(self, value):
+        self.gain_db = value / 10.0
+        self.ui.gainvalue.setText(f"{self.gain_db:.1f} dB")
+        if self.ip_defined and not self._connecting:
+            set_gain(self.gain_db)
 
     # ---- pipeline lifecycle -------------------------------------------------
     # buffer_manager and the playback thread run for the lifetime of
@@ -83,7 +147,7 @@ class MainWindow(QMainWindow):
 
     def start_audio_stream(self):
         """Start the persistent threads once and the demodulator if needed."""
-        if not self.ip_defined:
+        if not self.ip_defined or self._connecting:
             return
 
         if self.audio_thread is None or not self.audio_thread.is_alive():
@@ -130,7 +194,8 @@ class MainWindow(QMainWindow):
     def closeEvent(self, event):
         self.stop_event.set()
         self.demod_stop_event.set()
-        for thread in (self.iq_consumer_thread, self.buffer_thread, self.audio_thread):
+        for thread in (self._connect_thread, self.iq_consumer_thread,
+                       self.buffer_thread, self.audio_thread):
             if thread is not None and thread.is_alive():
                 thread.join(timeout=5)
         super().closeEvent(event)
@@ -140,7 +205,7 @@ class MainWindow(QMainWindow):
     def _retune(self):
         """Apply current_value to the display and the hardware immediately."""
         self.ui.freq_display.display(self.current_value)
-        if self.ip_defined:
+        if self.ip_defined and not self._connecting:
             set_frequency(self.current_value)
 
     def increase_value(self):
@@ -160,6 +225,8 @@ class MainWindow(QMainWindow):
         except ValueError:
             # Show the frequency the radio is actually tuned to.
             self.ui.freq_display.display(self.current_value)
+            QMessageBox.warning(self, "Invalid frequency",
+                                "Enter a frequency in kHz, e.g. 100400.")
             return
         self.current_value = freq
         self._retune()
@@ -173,8 +240,7 @@ class MainWindow(QMainWindow):
         if mode == self.radio_mode:
             return
         self.radio_mode = mode
-        print(f"Radio mode set to: {self.radio_mode}")
-        if not self.ip_defined:
+        if not self.ip_defined or self._connecting:
             return
         # Only the demodulator restarts; playback keeps running.
         self._stop_demod()
@@ -252,7 +318,8 @@ class MainWindow(QMainWindow):
                 self.buffered_samples += len(chunk)
 
 
-app = QApplication(sys.argv)
-window = MainWindow()
-window.show()
-sys.exit(app.exec())
+if __name__ == "__main__":
+    app = QApplication(sys.argv)
+    window = MainWindow()
+    window.show()
+    sys.exit(app.exec())
