@@ -12,6 +12,7 @@ from collections import deque
 
 from decoding_methods.am_decoding import audio_stream_am
 from decoding_methods.fm_decoding import audio_stream_fm
+from decoding_methods.ssb_decoding import audio_stream_ssb
 
 
 from sdr import sdriq, ip_port, connect_local, set_frequency, set_gain
@@ -69,6 +70,8 @@ class MainWindow(QMainWindow):
         self.ui.local_sdr.toggled.connect(self._toggle_local)
 
         self.ui.AM.clicked.connect(self.radiodecodemode)
+        self.ui.USB.clicked.connect(self.radiodecodemode)
+        self.ui.LSB.clicked.connect(self.radiodecodemode)
         self.ui.FM.clicked.connect(self.radiodecodemode)
         self.ui.decodemode.setText(self.radio_mode)
         self.ui.volumebar.setMinimum(0)
@@ -290,6 +293,10 @@ class MainWindow(QMainWindow):
         iq = self._tap_spectrum(raw_iq)
         if self.radio_mode == "AM":
             audio_data = audio_stream_am(iq)
+        elif self.radio_mode == "USB":
+            audio_data = audio_stream_ssb(iq, upper_sideband=True)
+        elif self.radio_mode == "LSB":
+            audio_data = audio_stream_ssb(iq, upper_sideband=False)
         else:
             audio_data = audio_stream_fm(iq)
         try:

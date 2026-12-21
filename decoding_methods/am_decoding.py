@@ -52,6 +52,8 @@ def audio_stream_am(iq):
                     # Reduce gain fast when too loud, recover slowly.
                     rate = 0.3 if desired_gain < agc_gain else 0.05
                     agc_gain += (desired_gain - agc_gain) * rate
+                    # Cap gain so silence/noise is not boosted to full scale.
+                    agc_gain = min(agc_gain, 20.0)
             resampled = np.clip(resampled * agc_gain, -1.0, 1.0)
 
             buffer = np.concatenate((buffer, resampled.astype(np.float32)))

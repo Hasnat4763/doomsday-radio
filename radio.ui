@@ -83,10 +83,36 @@
     <string>AM</string>
    </property>
   </widget>
+  <widget class="QPushButton" name="USB">
+   <property name="geometry">
+    <rect>
+     <x>630</x>
+     <y>430</y>
+     <width>64</width>
+     <height>24</height>
+    </rect>
+   </property>
+   <property name="text">
+    <string>USB</string>
+   </property>
+  </widget>
+  <widget class="QPushButton" name="LSB">
+   <property name="geometry">
+    <rect>
+     <x>703</x>
+     <y>430</y>
+     <width>64</width>
+     <height>24</height>
+    </rect>
+   </property>
+   <property name="text">
+    <string>LSB</string>
+   </property>
+  </widget>
   <widget class="QPushButton" name="FM">
    <property name="geometry">
     <rect>
-     <x>780</x>
+     <x>776</x>
      <y>430</y>
      <width>71</width>
      <height>24</height>

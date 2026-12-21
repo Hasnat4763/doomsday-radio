@@ -35,10 +35,13 @@ plays the audio locally.
    dongle, or enter the server IP and port and press Enter in
    either field. The app connects in the background and shows a
    dialog if it cannot reach the device.
-4. Audio starts at 100400 kHz. Click AM/FM any time to switch
-   demodulation mode, use Freq+/Freq- or type a frequency in kHz
-   and press Enter to retune live, and use the Gain slider if the
-   tuned station is too weak or overloaded and Volume for loudness.
+4. Audio starts at 100400 kHz. Click AM/FM/USB/LSB any time to
+   switch demodulation mode, use Freq+/Freq- or type a frequency
+   in kHz and press Enter to retune live, and use the Gain slider
+   if the tuned station is too weak or overloaded and Volume for
+   loudness. For SSB (USB/LSB), tune the displayed frequency to
+   the station's suppressed carrier; use the waterfall to spot
+   the signal just above (USB) or below (LSB) the center line.
 
 # Tests
 
