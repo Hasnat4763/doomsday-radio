@@ -19,11 +19,13 @@ from PySide6.QtWidgets import (QApplication, QCheckBox, QDialog, QLCDNumber, QLa
     QLineEdit, QPushButton, QSizePolicy, QSlider,
     QWidget)
 
+from waterfall import WaterfallWidget
+
 class Ui_Dialog(object):
     def setupUi(self, Dialog):
         if not Dialog.objectName():
             Dialog.setObjectName(u"Dialog")
-        Dialog.resize(1032, 730)
+        Dialog.resize(1032, 980)
         self.freq_reduce = QPushButton(Dialog)
         self.freq_reduce.setObjectName(u"freq_reduce")
         self.freq_reduce.setGeometry(QRect(550, 340, 141, 24))
@@ -53,7 +55,7 @@ class Ui_Dialog(object):
         self.label_2.setGeometry(QRect(570, 140, 251, 31))
         self.label_5 = QLabel(Dialog)
         self.label_5.setObjectName(u"label_5")
-        self.label_5.setGeometry(QRect(280, 600, 521, 51))
+        self.label_5.setGeometry(QRect(280, 895, 521, 51))
         self.label_6 = QLabel(Dialog)
         self.label_6.setObjectName(u"label_6")
         self.label_6.setGeometry(QRect(850, 200, 61, 61))
@@ -95,6 +97,12 @@ class Ui_Dialog(object):
         self.gainvalue = QLabel(Dialog)
         self.gainvalue.setObjectName(u"gainvalue")
         self.gainvalue.setGeometry(QRect(170, 460, 231, 31))
+        self.label_waterfall = QLabel(Dialog)
+        self.label_waterfall.setObjectName(u"label_waterfall")
+        self.label_waterfall.setGeometry(QRect(80, 568, 300, 25))
+        self.waterfall = WaterfallWidget(Dialog)
+        self.waterfall.setObjectName(u"waterfall")
+        self.waterfall.setGeometry(QRect(80, 600, 872, 270))
 
         self.retranslateUi(Dialog)
 
@@ -124,5 +132,6 @@ class Ui_Dialog(object):
         self.local_sdr.setText(QCoreApplication.translate("Dialog", u"Local SDR (USB)", None))
         self.label_gain.setText(QCoreApplication.translate("Dialog", u"Gain", None))
         self.gainvalue.setText(QCoreApplication.translate("Dialog", u"32.0 dB", None))
+        self.label_waterfall.setText(QCoreApplication.translate("Dialog", u"Waterfall", None))
     # retranslateUi
 

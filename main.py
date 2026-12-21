@@ -6,6 +6,7 @@ import sounddevice as sd
 import threading
 import numpy as np
 import queue
+import time
 from collections import deque
 
 
@@ -15,11 +16,15 @@ from decoding_methods.fm_decoding import audio_stream_fm
 
 from sdr import sdriq, ip_port, connect_local, set_frequency, set_gain
 from audio_config import AUDIO_SAMPLE_RATE
+from waterfall import compute_spectrum
 
 class MainWindow(QMainWindow):
     # Emitted by the connection worker thread; slots run on the GUI thread.
     connection_succeeded = Signal()
     connection_failed = Signal(str)
+    # Carries one normalized spectrum row from the IQ thread to the
+    # waterfall widget (queued delivery, GUI-thread slot).
+    spectrum_ready = Signal(object)
 
     def __init__(self):
         super().__init__()
@@ -75,6 +80,8 @@ class MainWindow(QMainWindow):
 
         self.connection_succeeded.connect(self._on_connection_succeeded)
         self.connection_failed.connect(self._on_connection_failed)
+        self.spectrum_ready.connect(self.ui.waterfall.push_spectrum)
+        self.ui.waterfall.set_center_frequency(self.current_value)
 
 
     def _toggle_local(self, checked):
@@ -147,6 +154,7 @@ class MainWindow(QMainWindow):
         self._connecting = False
         self.ip_defined = False
         self._update_connection_fields()
+        self.ui.waterfall.clear()
         QMessageBox.warning(self, "Connection failed",
                             f"Could not connect to the SDR.\n\n{message}")
 
@@ -225,6 +233,7 @@ class MainWindow(QMainWindow):
     def _retune(self):
         """Apply current_value to the display and the hardware immediately."""
         self.ui.freq_display.display(self.current_value)
+        self.ui.waterfall.set_center_frequency(self.current_value)
         if self.ip_defined and not self._connecting:
             set_frequency(self.current_value)
 
@@ -266,8 +275,19 @@ class MainWindow(QMainWindow):
         self._stop_demod()
         self._start_demod()
 
+    def _tap_spectrum(self, iq_stream):
+        """Pass IQ through unchanged, emitting a spectrum row ~12x/sec."""
+        last_emit = 0.0
+        for chunk in iq_stream:
+            now = time.monotonic()
+            if now - last_emit >= 0.08:
+                last_emit = now
+                self.spectrum_ready.emit(compute_spectrum(chunk))
+            yield chunk
+
     def iq_consumer(self, stop_event):
-        iq = sdriq(self.current_value, stop_event)
+        raw_iq = sdriq(self.current_value, stop_event)
+        iq = self._tap_spectrum(raw_iq)
         if self.radio_mode == "AM":
             audio_data = audio_stream_am(iq)
         else:
@@ -283,7 +303,7 @@ class MainWindow(QMainWindow):
                     except queue.Full:
                         continue
         finally:
-            for generator in (audio_data, iq):
+            for generator in (audio_data, iq, raw_iq):
                 close = getattr(generator, "close", None)
                 if close is not None:
                     close()

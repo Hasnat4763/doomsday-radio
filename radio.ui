@@ -7,7 +7,7 @@
     <x>0</x>
     <y>0</y>
     <width>1032</width>
-    <height>730</height>
+    <height>980</height>
    </rect>
   </property>
   <property name="windowTitle">
@@ -126,7 +126,7 @@
    <property name="geometry">
     <rect>
      <x>280</x>
-     <y>600</y>
+     <y>895</y>
      <width>521</width>
      <height>51</height>
     </rect>
@@ -300,7 +300,37 @@
     <string>32.0 dB</string>
    </property>
   </widget>
+  <widget class="QLabel" name="label_waterfall">
+   <property name="geometry">
+    <rect>
+     <x>80</x>
+     <y>568</y>
+     <width>300</width>
+     <height>25</height>
+    </rect>
+   </property>
+   <property name="text">
+    <string>Waterfall</string>
+   </property>
+  </widget>
+  <widget class="WaterfallWidget" name="waterfall" extends="QWidget">
+   <property name="geometry">
+    <rect>
+     <x>80</x>
+     <y>600</y>
+     <width>872</width>
+     <height>270</height>
+    </rect>
+   </property>
+  </widget>
  </widget>
  <resources/>
  <connections/>
+ <customwidgets>
+  <customwidget>
+   <class>WaterfallWidget</class>
+   <extends>QWidget</extends>
+   <header>waterfall</header>
+  </customwidget>
+ </customwidgets>
 </ui>
