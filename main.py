@@ -1,6 +1,6 @@
 from PySide6.QtWidgets import QMainWindow, QApplication, QMessageBox
 from PySide6.QtCore import Signal
-from appui import Ui_Dialog as Ui_MainWindow
+from appui import Ui_MainWindow
 import sys
 import sounddevice as sd
 import threading
