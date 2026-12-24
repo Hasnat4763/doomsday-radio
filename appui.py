@@ -20,6 +20,7 @@ from PySide6.QtWidgets import (QApplication, QCheckBox, QHBoxLayout, QLabel,
     QVBoxLayout, QWidget)
 
 from waterfall import WaterfallWidget
+from frequency_dial import FrequencyDial
 
 class Ui_MainWindow(object):
     def setupUi(self, MainWindow):
@@ -112,9 +113,17 @@ class Ui_MainWindow(object):
         self.freq_increase.setObjectName(u"freq_increase")
         self.tuneLayout.addWidget(self.freq_increase, 1)
         self.rightLayout.addLayout(self.tuneLayout)
+        self.dialLayout = QHBoxLayout()
+        self.dialLayout.setObjectName(u"dialLayout")
+        self.dialLayout.setSpacing(6)
+        self.freq_dial = FrequencyDial(self.centralwidget)
+        self.freq_dial.setObjectName(u"freq_dial")
+        self.freq_dial.setMinimumSize(QSize(130, 110))
+        self.dialLayout.addWidget(self.freq_dial)
         self.inputfreq = QLineEdit(self.centralwidget)
         self.inputfreq.setObjectName(u"inputfreq")
-        self.rightLayout.addWidget(self.inputfreq)
+        self.dialLayout.addWidget(self.inputfreq, 1)
+        self.rightLayout.addLayout(self.dialLayout)
         self.modeLayout = QHBoxLayout()
         self.modeLayout.setObjectName(u"modeLayout")
         self.modeLayout.setSpacing(6)

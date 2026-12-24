@@ -228,11 +228,28 @@
          </layout>
         </item>
         <item>
-         <widget class="QLineEdit" name="inputfreq">
-          <property name="placeholderText">
-           <string>Frequency in kHz</string>
+         <layout class="QHBoxLayout" name="dialLayout">
+          <property name="spacing">
+           <number>6</number>
           </property>
-         </widget>
+          <item>
+           <widget class="FrequencyDial" name="freq_dial" extends="QWidget">
+            <property name="minimumSize">
+             <size>
+              <width>130</width>
+              <height>110</height>
+             </size>
+            </property>
+           </widget>
+          </item>
+          <item stretch="1">
+           <widget class="QLineEdit" name="inputfreq">
+            <property name="placeholderText">
+             <string>Frequency in kHz</string>
+            </property>
+           </widget>
+          </item>
+         </layout>
         </item>
         <item>
          <layout class="QHBoxLayout" name="modeLayout">
@@ -337,6 +354,11 @@
    <class>WaterfallWidget</class>
    <extends>QWidget</extends>
    <header>waterfall</header>
+  </customwidget>
+  <customwidget>
+   <class>FrequencyDial</class>
+   <extends>QWidget</extends>
+   <header>frequency_dial</header>
   </customwidget>
  </customwidgets>
 </ui>

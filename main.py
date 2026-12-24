@@ -19,6 +19,11 @@ from sdr import sdriq, ip_port, connect_local, set_frequency, set_gain
 from audio_config import AUDIO_SAMPLE_RATE
 from waterfall import compute_spectrum
 
+def _format_frequency(frequency_khz):
+    """Format kHz without losing sub-kHz digits (:g would round them away)."""
+    text = f"{float(frequency_khz):.4f}".rstrip("0").rstrip(".")
+    return text or "0"
+
 class MainWindow(QMainWindow):
     # Emitted by the connection worker thread; slots run on the GUI thread.
     connection_succeeded = Signal()
@@ -65,6 +70,8 @@ class MainWindow(QMainWindow):
         self.ui.freq_increase.clicked.connect(self.increase_value)
         self.ui.freq_reduce.clicked.connect(self.decrease_value)
         self.ui.inputfreq.returnPressed.connect(self.input_freq)
+        self.ui.freq_dial.frequency_changed.connect(self._dial_changed)
+        self.ui.inputfreq.setText(_format_frequency(self.current_value))
         self.ui.ip.returnPressed.connect(self.change_ip_port)
         self.ui.port.returnPressed.connect(self.change_ip_port)
         self.ui.local_sdr.toggled.connect(self._toggle_local)
@@ -237,8 +244,15 @@ class MainWindow(QMainWindow):
         """Apply current_value to the display and the hardware immediately."""
         self.ui.freq_display.display(self.current_value)
         self.ui.waterfall.set_center_frequency(self.current_value)
+        self.ui.freq_dial.set_frequency(self.current_value)
+        if not self.ui.inputfreq.hasFocus():
+            self.ui.inputfreq.setText(_format_frequency(self.current_value))
         if self.ip_defined and not self._connecting:
             set_frequency(self.current_value)
+
+    def _dial_changed(self, frequency_khz):
+        self.current_value = float(frequency_khz)
+        self._retune()
 
     def increase_value(self):
         self.current_value += 1
